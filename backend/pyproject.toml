@@ -33,6 +33,9 @@ dev = [
     "pip-tools"
 ]
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 88
