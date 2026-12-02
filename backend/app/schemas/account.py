@@ -27,3 +27,10 @@ class AccountRegistration(BaseModel):
         if self.password != self.password_confirm:
             raise ValueError("Hasła muszą być jednakowe")
         return self
+
+
+class AccountResponse(BaseModel):
+    email: EmailStr
+    is_active: bool
+
+    model_config = ConfigDict(from_attributes=True)

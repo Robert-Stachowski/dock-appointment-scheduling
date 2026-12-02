@@ -1,9 +1,9 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app import constants
-from app.schemas.account import AccountRegistration
+from app.schemas.account import AccountRegistration, AccountResponse
 
 Trimmed = Annotated[str, StringConstraints(strip_whitespace=True)]
 
@@ -17,8 +17,7 @@ class CarrierRegistration(AccountRegistration):
 
 class CarrierResponse(BaseModel):
     id: int
-    is_active: bool
-    email: EmailStr
+    account: AccountResponse
     company_name: str
     address: str
     nip: str
