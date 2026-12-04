@@ -1,3 +1,5 @@
+import asyncio
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,14 +18,15 @@ DUPLICATE_ERRORS = {
 
 
 async def register_carrier(db: AsyncSession, data: CarrierRegistration) -> Carrier:
-    new_account = Account(
-        email=data.email,
-        hashed_password=hash_password(data.password),
-        role=AccountRole.CARRIER,
-    )
+
+    hashed = await asyncio.to_thread(hash_password, data.password)
 
     new_carrier = Carrier(
-        account=new_account,
+        account=Account(
+            email=data.email,
+            hashed_password=hashed,
+            role=AccountRole.CARRIER,
+        ),
         company_name=data.company_name,
         address=data.address,
         nip=data.nip,
