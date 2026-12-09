@@ -13,6 +13,7 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # --- Testy i coverage ---
 .pytest_cache/
