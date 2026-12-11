@@ -1,8 +1,14 @@
+from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import pytest
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,3 +29,9 @@ test_engine = create_async_engine(
 
 
 test_session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
+
+
+@pytest.fixture
+async def connection() -> AsyncGenerator[AsyncConnection, None]:
+    async with test_engine.connect() as conn:
+        yield conn
