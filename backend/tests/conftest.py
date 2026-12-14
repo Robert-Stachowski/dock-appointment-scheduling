@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -37,28 +37,32 @@ test_session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
 
 
 @pytest.fixture
-async def client(connection: AsyncConnection) -> AsyncGenerator[AsyncClient, None]:
-    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
-        async with test_session_factory(
-            bind=connection, join_transaction_mode="create_savepoint"
-        ) as test_session:
-            try:
-                yield test_session
-                await test_session.commit()
-            except Exception:
-                await test_session.rollback()
-                raise
-
-    app.dependency_overrides[get_db] = override_get_db
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        yield client
-        app.dependency_overrides.clear()
+async def connection() -> AsyncIterator[AsyncConnection]:
+    async with test_engine.connect() as conn:
+        transaction = await conn.begin()
+        try:
+            yield conn
+        finally:
+            await transaction.rollback()
 
 
 @pytest.fixture
-async def connection() -> AsyncGenerator[AsyncConnection, None]:
-    async with test_engine.connect() as conn:
-        transaction = await conn.begin()
-        yield conn
-        await transaction.rollback()
+async def client(connection: AsyncConnection) -> AsyncIterator[AsyncClient]:
+    async def override_get_db() -> AsyncIterator[AsyncSession]:
+        async with test_session_factory(
+            bind=connection, join_transaction_mode="create_savepoint"
+        ) as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            yield ac
+    finally:
+        app.dependency_overrides.pop(get_db, None)
