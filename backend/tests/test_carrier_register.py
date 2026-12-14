@@ -72,3 +72,26 @@ async def test_register_carrier_returns_409_for_duplicate_phone(
 
     assert second.status_code == 409, second.json()
     assert second.json()["field"] == "phone"
+
+
+async def test_register_carrier_leaves_no_orphan_account_after_nip_conflict(
+    client: AsyncClient,
+) -> None:
+    first = await client.post("/carriers/register", json=carrier_payload())
+
+    assert first.status_code == 201, first.json()
+
+    second = await client.post(
+        "/carriers/register",
+        json=carrier_payload(email="ola@firma.pl", phone="123456789"),
+    )
+
+    assert second.status_code == 409, second.json()
+    assert second.json()["field"] == "nip"
+
+    third = await client.post(
+        "/carriers/register",
+        json=carrier_payload(email="ola@firma.pl", nip="3333333333", phone="987654321"),
+    )
+
+    assert third.status_code == 201, third.json()
