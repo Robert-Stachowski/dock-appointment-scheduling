@@ -42,3 +42,5 @@ Desktop.ini
 
 # --- Prywatne notatki ---
 /projekt_awizacje_plan.md
+/backend/tests/brudnopis.py
+/backend/tests/test_drill.py
