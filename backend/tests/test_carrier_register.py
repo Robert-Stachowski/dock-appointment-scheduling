@@ -1,3 +1,4 @@
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -130,3 +131,22 @@ async def test_register_carrier_saves_expected_data(
     assert carrier.phone == payload["phone"]
     assert carrier.address == payload["address"]
     assert carrier.account_id == account.id
+
+
+@pytest.mark.parametrize(
+    ("changes", "loc"),
+    [
+        ({"email": "zly"}, ["body", "email"]),
+        ({"nip": "123456789"}, ["body", "nip"]),
+        ({"password": "aaa", "password_confirm": "aaa"}, ["body", "password"]),
+        ({"role": "admin"}, ["body", "role"]),
+        ({"password_confirm": "inne haslo 1"}, ["body"]),
+    ],
+)
+async def test_register_carrier_returns_422_for_invalid_data(
+    client: AsyncClient, changes: dict[str, str], loc: list[str]
+) -> None:
+
+    response = await client.post("/carriers/register", json=carrier_payload(**changes))
+    assert response.status_code == 422, response.json()
+    assert response.json()["detail"][0]["loc"] == loc
