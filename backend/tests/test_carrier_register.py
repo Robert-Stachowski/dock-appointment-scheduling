@@ -1,4 +1,11 @@
 from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.core.security import verify_password
+from app.models.account import Account
+from app.models.carrier import Carrier
+from app.models.enum_type import AccountRole
 
 
 def carrier_payload(**changes: str) -> dict[str, str]:
@@ -95,3 +102,31 @@ async def test_register_carrier_leaves_no_orphan_account_after_nip_conflict(
     )
 
     assert third.status_code == 201, third.json()
+
+
+async def test_register_carrier_saves_expected_data(
+    client: AsyncClient, connection: AsyncConnection
+) -> None:
+    payload = carrier_payload()
+    response = await client.post("/carriers/register", json=payload)
+
+    assert response.status_code == 201, response.json()
+
+    result_account = await connection.execute(select(Account))
+    account = result_account.one()
+
+    assert account.email == "jan@firma.pl"
+    assert account.role == AccountRole.CARRIER
+    assert account.is_active is False
+    assert account.created_at is not None
+    assert account.hashed_password != payload["password"]
+    assert verify_password(payload["password"], account.hashed_password)
+
+    result_carrier = await connection.execute(select(Carrier))
+    carrier = result_carrier.one()
+
+    assert carrier.company_name == "Trans-Pol"
+    assert carrier.nip == payload["nip"]
+    assert carrier.phone == payload["phone"]
+    assert carrier.address == payload["address"]
+    assert carrier.account_id == account.id
