@@ -47,6 +47,14 @@ async def connection() -> AsyncIterator[AsyncConnection]:
 
 
 @pytest.fixture
+async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
+    async with test_session_factory(
+        bind=connection, join_transaction_mode="create_savepoint"
+    ) as session:
+        yield session
+
+
+@pytest.fixture
 async def client(connection: AsyncConnection) -> AsyncIterator[AsyncClient]:
     async def override_get_db() -> AsyncIterator[AsyncSession]:
         async with test_session_factory(
