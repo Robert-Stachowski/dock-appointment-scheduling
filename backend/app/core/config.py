@@ -11,6 +11,8 @@ class Settings(BaseSettings):
         env_file=(BASE_DIR / ".env"), env_file_encoding="utf-8"
     )
     database_url: SecretStr
+    admin_email: str
+    admin_password: SecretStr
 
 
 settings = Settings()

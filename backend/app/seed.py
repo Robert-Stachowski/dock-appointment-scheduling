@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import constants
+from app.core.config import settings
 from app.core.database import engine, session_factory
 from app.core.security import hash_password
 from app.models.account import Account
@@ -37,10 +38,29 @@ async def seed_system_account(db: AsyncSession) -> None:
         )
 
 
+async def seed_admin_account(db: AsyncSession) -> None:
+    query = await db.execute(
+        select(Account).where(Account.email == settings.admin_email)
+    )
+    admin_account = query.scalar_one_or_none()
+    if admin_account is None:
+        db.add(
+            Account(
+                email=settings.admin_email,
+                role=AccountRole.ADMIN,
+                is_active=True,
+                hashed_password=hash_password(
+                    settings.admin_password.get_secret_value()
+                ),
+            )
+        )
+
+
 async def main() -> None:
     async with session_factory() as db:
         await seed_ramps(db)
         await seed_system_account(db)
+        await seed_admin_account(db)
         await db.commit()
     await engine.dispose()
 
