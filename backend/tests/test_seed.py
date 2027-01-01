@@ -56,3 +56,15 @@ async def test_seed_system_account_creates_inactive_account(
 
     assert account.role == AccountRole.SYSTEM
     assert account.is_active is False
+
+
+async def test_seed_accounts_twice_does_not_duplicate(session: AsyncSession) -> None:
+    await seed_system_account(session)
+    await seed_system_account(session)
+    await seed_admin_account(session)
+    await seed_admin_account(session)
+
+    query = await session.execute(select(Account.email))
+    emails = query.scalars().all()
+
+    assert sorted(emails) == sorted([constants.SYSTEM_EMAIL, settings.admin_email])
