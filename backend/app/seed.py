@@ -1,16 +1,25 @@
 import asyncio
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import engine, session_factory
 from app.models.ramp import Ramp
+
+RAMP_NAMES = ["Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4"]
+
+
+async def seed_ramps(db: AsyncSession) -> None:
+    query = await db.execute(select(Ramp.name))
+    existing_names = query.scalars().all()
+    for name in RAMP_NAMES:
+        if name not in existing_names:
+            db.add(Ramp(name=name))
 
 
 async def main() -> None:
     async with session_factory() as db:
-        ramp_1 = Ramp(name="Rampa 1")
-        ramp_2 = Ramp(name="Rampa 2")
-        ramp_3 = Ramp(name="Rampa 3")
-        ramp_4 = Ramp(name="Rampa 4")
-        db.add_all([ramp_1, ramp_2, ramp_3, ramp_4])
+        await seed_ramps(db)
         await db.commit()
     await engine.dispose()
 
