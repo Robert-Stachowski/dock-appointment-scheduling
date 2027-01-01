@@ -1,3 +1,4 @@
 MIN_PALLETS = 1
 MAX_PALLETS = 33
 NIP_LENGTH = 10
+SYSTEM_EMAIL = "system@dock.invalid"
